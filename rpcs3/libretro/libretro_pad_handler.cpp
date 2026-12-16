@@ -251,19 +251,27 @@ std::unordered_map<u32, u16> LibretroPadHandler::get_button_values(const std::sh
 
     const auto& state = libretro_input_get_state(port);
 
-    // Digital buttons (0 or 255)
-    values[static_cast<u64>(LibretroButton::B)]      = state.buttons[RETRO_DEVICE_ID_JOYPAD_B] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::Y)]      = state.buttons[RETRO_DEVICE_ID_JOYPAD_Y] ? 255 : 0;
+    // Buttons: 0 or 255, or how hard they are pressed where the frontend says
+    // (a DualShock 3's face buttons, D-Pad, L1 and R1 are pressure-sensitive).
+    // A press too light to register as pressure still counts as a light press.
+    const auto button = [&](unsigned id) -> u16 {
+        if (!state.buttons[id])
+            return 0;
+        const s32 p = state.pressure[id];
+        return p > 0 ? static_cast<u16>(std::max<s32>(1, std::min<s32>(p, 32767) * 255 / 32767)) : 255;
+    };
+    values[static_cast<u64>(LibretroButton::B)]      = button(RETRO_DEVICE_ID_JOYPAD_B);
+    values[static_cast<u64>(LibretroButton::Y)]      = button(RETRO_DEVICE_ID_JOYPAD_Y);
     values[static_cast<u64>(LibretroButton::Select)] = state.buttons[RETRO_DEVICE_ID_JOYPAD_SELECT] ? 255 : 0;
     values[static_cast<u64>(LibretroButton::Start)]  = state.buttons[RETRO_DEVICE_ID_JOYPAD_START] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::Up)]     = state.buttons[RETRO_DEVICE_ID_JOYPAD_UP] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::Down)]   = state.buttons[RETRO_DEVICE_ID_JOYPAD_DOWN] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::Left)]   = state.buttons[RETRO_DEVICE_ID_JOYPAD_LEFT] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::Right)]  = state.buttons[RETRO_DEVICE_ID_JOYPAD_RIGHT] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::A)]      = state.buttons[RETRO_DEVICE_ID_JOYPAD_A] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::X)]      = state.buttons[RETRO_DEVICE_ID_JOYPAD_X] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::L1)]     = state.buttons[RETRO_DEVICE_ID_JOYPAD_L] ? 255 : 0;
-    values[static_cast<u64>(LibretroButton::R1)]     = state.buttons[RETRO_DEVICE_ID_JOYPAD_R] ? 255 : 0;
+    values[static_cast<u64>(LibretroButton::Up)]     = button(RETRO_DEVICE_ID_JOYPAD_UP);
+    values[static_cast<u64>(LibretroButton::Down)]   = button(RETRO_DEVICE_ID_JOYPAD_DOWN);
+    values[static_cast<u64>(LibretroButton::Left)]   = button(RETRO_DEVICE_ID_JOYPAD_LEFT);
+    values[static_cast<u64>(LibretroButton::Right)]  = button(RETRO_DEVICE_ID_JOYPAD_RIGHT);
+    values[static_cast<u64>(LibretroButton::A)]      = button(RETRO_DEVICE_ID_JOYPAD_A);
+    values[static_cast<u64>(LibretroButton::X)]      = button(RETRO_DEVICE_ID_JOYPAD_X);
+    values[static_cast<u64>(LibretroButton::L1)]     = button(RETRO_DEVICE_ID_JOYPAD_L);
+    values[static_cast<u64>(LibretroButton::R1)]     = button(RETRO_DEVICE_ID_JOYPAD_R);
     // L2 / R2: how far an analog trigger is pressed, which a DualShock 3 reports
     // as pressure; a frontend or pad without analog triggers gives 0 there, and
     // then the button is all or nothing as before. Below the Trigger Threshold

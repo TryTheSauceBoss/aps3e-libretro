@@ -970,6 +970,7 @@ static void libretro_apply_core_options()
         }
     }
     g_cfg.video.vk.asynchronous_texture_streaming.set(enabled("rpcs3_async_texture_streaming", "disabled"));
+    g_cfg.video.vk.save_pipeline_cache.set(enabled("rpcs3_save_pipeline_cache", "enabled"));
     // The option is in milliseconds, the setting in microseconds.
     g_cfg.video.driver_recovery_timeout.set(std::clamp(std::atoi(get_option_value("rpcs3_driver_recovery_timeout", "1000").c_str()), 0, 30000) * 1000);
 

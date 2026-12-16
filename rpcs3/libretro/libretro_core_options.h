@@ -290,6 +290,16 @@ struct retro_core_option_v2_definition option_defs_us[] = {
         "disabled"
     },
     {
+        // Not a setting of standalone RPCS3, which leaves this to the driver's
+        // own disk cache. On by default: drivers without one (Turnip in
+        // RetroArch on Android) otherwise compile every pipeline again each run.
+        "rpcs3_save_pipeline_cache", "Save Driver Pipeline Cache", NULL,
+        "Vulkan: keeps the GPU driver's compiled pipelines in the game's cache folder (vk_pipeline_cache.bin) when the game is closed, and hands them back to the driver at the next start, for less shader stutter from the second run of a game on. A cache saved with another GPU or driver version is ignored. Takes effect when the game is started.",
+        NULL, "gpu",
+        { {"enabled", NULL}, {"disabled", NULL}, {NULL, NULL} },
+        "enabled"
+    },
+    {
         "rpcs3_host_gpu_labels", "Allow Host GPU Labels", NULL,
         "Lets the host GPU signal RSX labels itself instead of the CPU waiting on them. Faster in some games, unstable in others.",
         NULL, "gpu",
