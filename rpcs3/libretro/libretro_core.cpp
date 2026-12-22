@@ -3041,7 +3041,7 @@ static bool retro_load_game_impl(const struct retro_game_info* game)
     // (NNshi). It was off because its icons were missing, which the core now
     // installs (install_ui_icons). The software present reads the picture back
     // before the overlays are drawn on the output, unless it records with them.
-    g_cfg.misc.render_native_interface.set(true);
+    g_cfg.video.ui.render_native_interface.set(true);
     g_cfg.video.record_with_overlays.set(true);
     g_cfg.misc.show_shader_compilation_hint.set(false);
     g_cfg.misc.show_ppu_compilation_hint.set(false);
