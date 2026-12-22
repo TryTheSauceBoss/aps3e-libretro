@@ -101,6 +101,21 @@ void libretro_input_poll(retro_input_state_t input_state_cb)
         // Analog triggers
         state.triggers[0] = input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_BUTTON, RETRO_DEVICE_ID_JOYPAD_L2);
         state.triggers[1] = input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_BUTTON, RETRO_DEVICE_ID_JOYPAD_R2);
+
+        // How hard the other buttons are pressed, which a DualShock 3 reports
+        // for the face buttons, the D-Pad, L1 and R1 and some games read (Metal
+        // Gear Solid 4, Gran Turismo). Only for a button that is down; a pad
+        // without pressure-sensitive buttons answers with full pressure or 0.
+        static constexpr unsigned pressure_buttons[] = {
+            RETRO_DEVICE_ID_JOYPAD_B, RETRO_DEVICE_ID_JOYPAD_Y, RETRO_DEVICE_ID_JOYPAD_A, RETRO_DEVICE_ID_JOYPAD_X,
+            RETRO_DEVICE_ID_JOYPAD_UP, RETRO_DEVICE_ID_JOYPAD_DOWN, RETRO_DEVICE_ID_JOYPAD_LEFT, RETRO_DEVICE_ID_JOYPAD_RIGHT,
+            RETRO_DEVICE_ID_JOYPAD_L, RETRO_DEVICE_ID_JOYPAD_R };
+        state.pressure.fill(0);
+        for (unsigned btn : pressure_buttons)
+        {
+            if (state.buttons[btn])
+                state.pressure[btn] = input_state_cb(port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_BUTTON, btn);
+        }
     }
 
     // Poll light guns. RetroArch answers these for every port, from a real

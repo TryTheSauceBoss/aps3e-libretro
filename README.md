@@ -6,7 +6,7 @@ This repository builds the core and nothing else. The standalone Qt application,
 
 ## Getting the core
 
-The core is built by libretro's buildbot for Linux (x86_64 and aarch64), Windows x64, macOS (Apple Silicon and Intel) and Android (arm64 and x86_64), and is installed from RetroArch: Online Updater > Core Downloader. Test builds of other branches are artifacts of the [Build libretro core](https://github.com/WizzardSK/rpcs3-libretro/actions/workflows/libretro.yml) workflow; their core goes into RetroArch's `cores` directory, together with `rpcs3_libretro.info` in its `info` directory.
+This fork's core is listed in RetroArch as "Sony - Playstation 3 (aps3e)" when its own `rpcs3_libretro.info` is in RetroArch's `info` directory; RetroArch's Update Core Info Files puts the buildbot's back. The core is built by libretro's buildbot for Linux (x86_64 and aarch64), Windows x64, macOS (Apple Silicon and Intel) and Android (arm64 and x86_64), and is installed from RetroArch: Online Updater > Core Downloader. Test builds of other branches are artifacts of the [Build libretro core](https://github.com/WizzardSK/rpcs3-libretro/actions/workflows/libretro.yml) workflow; their core goes into RetroArch's `cores` directory, together with `rpcs3_libretro.info` in its `info` directory.
 
 The PS3 firmware (`PS3UPDAT.PUP`, from playstation.com) goes into RetroArch's system directory as `system/rpcs3/PS3UPDAT.PUP`; the core installs it on first start. Disc keys for redump ISOs go into `system/rpcs3/data/redump/`, named like the ISO with a `.key` or `.dkey` extension.
 
@@ -27,6 +27,7 @@ The PS3 firmware (`PS3UPDAT.PUP`, from playstation.com) goes into RetroArch's sy
 - `dev_hdd0` and the other emulated drives can be moved outside RetroArch's folders by editing `vfs.yml` (in `system/rpcs3/`, or `system/rpcs3/config/` on Windows).
 - `dev_hdd1` fills up with games' cache over time. Options > Disk Cache Size limits it: to 1 GB by default, or 5 GB (the caches used longest ago go first), wiped whenever a game is closed, or Unlimited. Its contents can also be deleted by hand at any time.
 - A game that has built up a large SPU/shader cache can take a minute or more to close. Let it finish.
+- With Vulkan, GPU > Save Driver Pipeline Cache (on by default) keeps the driver's compiled shaders in the game's cache folder between runs, so a game stutters less from its second run on. Its file, `vk_pipeline_cache.bin`, can be deleted at any time.
 - **Surround sound:** set Options > Audio Format to Surround 5.1 or 7.1 to match your speakers (Stereo is the default). It is what the emulated PS3 tells games it is connected to, so a game with a surround mix plays it in 5.1/7.1. It needs a RetroArch with multi-channel audio output (master builds since September 2026), RetroArch's Settings > Audio > Output > Output Layout set to the same layout, and an audio device configured for it (on Windows, the speaker setup in the sound settings). With Stereo, games make their own stereo mix.
 - PS3 peripherals beyond the DualShock 3 (guitars, PlayStation Move, cameras and the like) are not supported yet.
 

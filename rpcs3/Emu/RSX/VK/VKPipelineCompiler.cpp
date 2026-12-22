@@ -4,6 +4,8 @@
 #include "vkutils/device.h"
 #include "Utilities/Thread.h"
 #include "Emu/system_config.h"
+#include "Emu/cache_utils.hpp"
+#include "Utilities/File.h"
 
 #include "util/sysinfo.hpp"
 
@@ -14,6 +16,64 @@ namespace vk
 	int g_num_pipe_compilers = 0;
 	atomic_t<int> g_compiler_index{};
 	VkPipelineCache g_pipeline_cache = VK_NULL_HANDLE;
+
+	// Where the driver's pipeline cache of the running game is kept between
+	// runs (libretro): its compiled pipelines, which RPCS3's own shader cache
+	// does not hold - that one keeps the programs and has the driver compile
+	// them again at every boot. Drivers with no disk cache of their own (Turnip
+	// in RetroArch on Android) then recompile every pipeline, every run.
+	// Empty when the cache is not saved.
+	std::string g_pipeline_cache_path;
+
+	// The data a pipeline cache was saved with, when it is for this very GPU
+	// and driver (the header's vendor, device and cache UUID); otherwise
+	// nothing. Drivers are meant to ignore foreign data, but not all do.
+	static std::vector<u8> load_pipeline_cache_data(const std::string& path)
+	{
+		fs::file f(path);
+		if (!f)
+			return {};
+
+		std::vector<u8> data = f.to_vector<u8>();
+		VkPipelineCacheHeaderVersionOne header{};
+		if (data.size() <= sizeof(header))
+			return {};
+		std::memcpy(&header, data.data(), sizeof(header));
+
+		VkPhysicalDeviceProperties props{};
+		vkGetPhysicalDeviceProperties(g_render_device->gpu(), &props);
+		if (header.headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE ||
+			header.headerSize < sizeof(header) || header.headerSize > data.size() ||
+			header.vendorID != props.vendorID || header.deviceID != props.deviceID ||
+			std::memcmp(header.pipelineCacheUUID, props.pipelineCacheUUID, VK_UUID_SIZE) != 0)
+		{
+			rsx_log.notice("Saved driver pipeline cache is for another GPU or driver; starting a new one.");
+			return {};
+		}
+
+		return data;
+	}
+
+	static void save_pipeline_cache_data()
+	{
+		if (g_pipeline_cache_path.empty() || !g_pipeline_cache)
+			return;
+
+		usz size = 0;
+		if (vkGetPipelineCacheData(*g_render_device, g_pipeline_cache, &size, nullptr) != VK_SUCCESS || !size)
+			return;
+
+		std::vector<u8> data(size);
+		if (vkGetPipelineCacheData(*g_render_device, g_pipeline_cache, &size, data.data()) != VK_SUCCESS)
+			return;
+		data.resize(size);
+
+		fs::pending_file file(g_pipeline_cache_path);
+		if (file.file && file.file.write(data.data(), data.size()) == data.size() && file.commit())
+			rsx_log.notice("Saved the driver pipeline cache (%u KiB) to %s", static_cast<u32>(data.size() / 1024), g_pipeline_cache_path);
+		else
+			rsx_log.error("Could not save the driver pipeline cache to %s", g_pipeline_cache_path);
+	}
 
 	pipe_compiler::pipe_compiler()
 	{
@@ -320,8 +380,32 @@ namespace vk
 		// Create the shared pipeline cache
 		if (!pipe_cache)
 		{
+			g_pipeline_cache_path.clear();
+			std::vector<u8> saved;
+			if (g_cfg.video.vk.save_pipeline_cache)
+			{
+				if (std::string dir = rpcs3::cache::get_ppu_cache(); !dir.empty())
+				{
+					g_pipeline_cache_path = dir + "vk_pipeline_cache.bin";
+					saved = load_pipeline_cache_data(g_pipeline_cache_path);
+				}
+			}
+
 			VkPipelineCacheCreateInfo drv_cache_info{ VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO };
-			vkCreatePipelineCache(*g_render_device, &drv_cache_info, nullptr, &g_pipeline_cache);
+			drv_cache_info.initialDataSize = saved.size();
+			drv_cache_info.pInitialData = saved.empty() ? nullptr : saved.data();
+			if (vkCreatePipelineCache(*g_render_device, &drv_cache_info, nullptr, &g_pipeline_cache) != VK_SUCCESS && !saved.empty())
+			{
+				// The driver refused the saved data: start empty, as before
+				rsx_log.warning("The driver refused the saved pipeline cache; starting a new one.");
+				drv_cache_info.initialDataSize = 0;
+				drv_cache_info.pInitialData = nullptr;
+				vkCreatePipelineCache(*g_render_device, &drv_cache_info, nullptr, &g_pipeline_cache);
+			}
+			else if (!saved.empty())
+			{
+				rsx_log.notice("Loaded the saved driver pipeline cache (%u KiB).", static_cast<u32>(saved.size() / 1024));
+			}
 		}
 		else
 		{
@@ -371,6 +455,9 @@ namespace vk
 
 		if (g_pipeline_cache)
 		{
+			// After the compiler threads are joined, so nothing adds to it meanwhile
+			save_pipeline_cache_data();
+			g_pipeline_cache_path.clear();
 			vkDestroyPipelineCache(*g_render_device, g_pipeline_cache, nullptr);
 			g_pipeline_cache = VK_NULL_HANDLE;
 		}

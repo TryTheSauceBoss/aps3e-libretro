@@ -318,8 +318,17 @@ jobs:
           NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
           STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
           if [ ! -x "$STRIP" ]; then STRIP="$(command -v llvm-strip || command -v strip)"; fi
+          # With keep_symbols only the debug information goes and the symbol
+          # table stays, so a backtrace from rpcs3_android_trace.log or a
+          # tombstone can be turned into function names (llvm-symbolizer or
+          # llvm-addr2line on this .so); that costs some tens of MB, not the GB.
           echo "before: $(stat -c %s artifacts/rpcs3_libretro_android_${{ matrix.name }}.so) bytes"
-          "$STRIP" --strip-unneeded artifacts/rpcs3_libretro_android_${{ matrix.name }}.so
+          if [ "${{ inputs.keep_symbols && '1' || '0' }}" = "1" ]; then
+            echo "keep_symbols: stripping debug information only, keeping the symbol table"
+            "$STRIP" --strip-debug artifacts/rpcs3_libretro_android_${{ matrix.name }}.so
+          else
+            "$STRIP" --strip-unneeded artifacts/rpcs3_libretro_android_${{ matrix.name }}.so
+          fi
           echo "after:  $(stat -c %s artifacts/rpcs3_libretro_android_${{ matrix.name }}.so) bytes"
           ls -la artifacts
 
