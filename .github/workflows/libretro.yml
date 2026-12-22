@@ -302,7 +302,9 @@ jobs:
             -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH
 
       - name: Build
-        run: cmake --build build --target rpcs3_libretro
+        # -k 0: keep compiling after an error, so one run lists every file that
+        # fails (after an upstream merge) instead of only the first
+        run: cmake --build build --target rpcs3_libretro -- -k 0
 
       - name: Collect
         run: |
