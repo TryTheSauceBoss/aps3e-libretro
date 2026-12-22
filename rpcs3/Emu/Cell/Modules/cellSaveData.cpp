@@ -168,6 +168,17 @@ s32 show_save_data_list(const std::string& base_dir, std::vector<SaveDataEntry>&
 	}
 
 	if (use_end) sysutil_send_system_cmd(CELL_SYSUTIL_DRAWING_END, 0);
+
+#ifdef LIBRETRO_CORE
+	// The libretro core picks for the player when the list could not be shown
+	// (libretro_core.cpp), so the game can still save and load.
+	if (result == rsx::overlays::user_interface::selection_code::error)
+	{
+		extern s32 libretro_save_data_list_fallback(const std::vector<SaveDataEntry>& save_entries, u32 op, vm::ptr<CellSaveDataListSet> listSet);
+		result = libretro_save_data_list_fallback(save_entries, op, listSet);
+	}
+#endif
+
 	return result;
 }
 

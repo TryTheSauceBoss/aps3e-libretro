@@ -97,6 +97,10 @@ namespace rsx
 		void discard_pending_flip() { m_async_flip_request.requested.clear(flip_request::emu_requested); }
 
 		void request_native_ui_flip() { m_async_flip_request.requested |= flip_request::native_ui; }
+
+		// For the libretro core's frame stall report
+		u64 guest_flip_count() const { return int_flip_index; }
+		u64 guest_vblank_count() const { return vblank_count; }
 		bool has_flip_request(flip_request request) const { return m_async_flip_request.requested & request; }
 
 		// A flip command reached the FIFO. A vsync-held flip still pending sends one more flip notification when it presents.

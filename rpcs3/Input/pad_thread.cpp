@@ -236,8 +236,11 @@ void pad_thread::Init()
 	}
 
 	// Initialize active mouse and keyboard. Activate pad handler for the devices that are mapped in a keyboard pad handler.
-	const bool keyboard_used = keyptr && keyptr->is_keyboard_used();
-	const bool mouse_used = keyptr && keyptr->is_mouse_used();
+	// The core has no keyboard pad handler (the frontend owns the keyboard, see
+	// above): a port set to it counts as using both, as before this was split
+	// into keyboard and mouse.
+	const bool keyboard_used = m_handlers.contains(pad_handler::keyboard);
+	const bool mouse_used = keyboard_used;
 
 	input::active_mouse_and_keyboard kbm_mode = input::active_mouse_and_keyboard::emulated;
 
