@@ -8,5 +8,5 @@
 #
 # Bump both lines in the same commit that merges upstream; CMake warns when the
 # recorded commit is not an ancestor of the tree being built.
-RPCS3_VERSION=v0.0.43-20690
-RPCS3_COMMIT=07fc5bc0117c754782df3bf52bb89802b9e55d75
+RPCS3_VERSION=v0.0.44-20782
+RPCS3_COMMIT=717274790b958e4383e6311b86243d21d65ba390

@@ -6,7 +6,7 @@ corename = "RPCS3"
 categories = "Emulator"
 license = "GPLv2"
 permissions = ""
-display_version = "v0.0.43-20243"
+display_version = "v0.0.44-20782"
 
 # Hardware Information
 manufacturer = "Sony"
